@@ -12,42 +12,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
   final ApiService api = ApiService();
   int nbAffaires = 0;
   int nbFactures = 0;
-  int nbFacturesImpayees = 0;
-  double totalMontant = 0.0;
+  int nbDocuments = 0;
+  Map<String, dynamic>? prochaineAudience;
+
   bool isLoading = true;
   List<Map<String, dynamic>> notifications = [];
   List<Map<String, dynamic>> rendezVous = [];
+  Map<String, dynamic>? clientProfile;
+  bool isProfileLoading = true;
+  List<Map<String, dynamic>> recentDocuments = [];
+
 
   @override
   void initState() {
     super.initState();
     loadData();
     loadNotifications();
-    loadRendezVous();
+    loadClientProfile();
+  }
+
+  Future<void> loadClientProfile() async {
+    try {
+      final profile = await api.fetchClientProfile();
+      setState(() {
+        clientProfile = profile;
+        isProfileLoading = false;
+      });
+      // Charger événements à venir (audiences du client) et documents récents une fois le profil disponible
+      if (profile != null && profile['idclient'] != null) {
+        await loadRendezVousFromApi(profile['idclient'] as int);
+        await _loadRecentDocuments();
+      }
+    } catch (e) {
+      setState(() {
+        isProfileLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Erreur de chargement du profil : $e')),
+      );
+    }
   }
 
   Future<void> loadData() async {
     try {
-      print('Chargement des données...');
-      final affaires = await api.fetchAffaires();
-      final factures = await api.fetchFactures();
-      
-      // Calculer les statistiques
-      int facturesImpayees = 0;
-      double montantTotal = 0.0;
-      
-      for (var facture in factures) {
-        montantTotal += (facture['montantFacture'] ?? 0.0).toDouble();
-        if (facture['statutFacture'] == 'Impayée' || facture['statutFacture'] == 'En attente') {
-          facturesImpayees++;
-        }
-      }
+      // Charger directement les statistiques backend
+      final stats = await api.fetchClientStatistics();
 
       setState(() {
-        nbAffaires = affaires.length;
-        nbFactures = factures.length;
-        nbFacturesImpayees = facturesImpayees;
-        totalMontant = montantTotal;
+        nbAffaires = (stats['affaires']?['count'] ?? 0) as int;
+        nbFactures = (stats['factures']?['count'] ?? 0) as int;
+        nbDocuments = (stats['documents']?['count'] ?? 0) as int;
+        prochaineAudience = stats['prochaine_audience'] as Map<String, dynamic>?;
         isLoading = false;
       });
     } catch (e) {
@@ -93,29 +108,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
-  Future<void> loadRendezVous() async {
-    // rdv locals pour test
-    setState(() {
-      rendezVous = [
-        {
-          'id': 1,
-          'titre': 'Consultation juridique',
-          'date': DateTime.now().add(Duration(days: 2)),
-          'heure': '14:00',
-          'duree': '1h',
-          'type': 'consultation',
-        },
-        {
-          'id': 2,
+  Future<void> loadRendezVousFromApi(int clientId) async {
+    try {
+      final audiences = await api.fetchAudiencesPourClient(clientId, futureOnly: true);
+      final now = DateTime.now();
+      final mapped = audiences
+          .where((a) => a['dateaudience'] != null)
+          .map<Map<String, dynamic>>((a) {
+        final String dateStr = a['dateaudience'].toString();
+        DateTime date;
+        try {
+          date = DateTime.parse(dateStr);
+        } catch (_) {
+          date = now;
+        }
+        final String heure = (a['heureaudience'] ?? '').toString();
+        return {
+          'id': a['idaudience'] ?? a['id'] ?? dateStr.hashCode,
           'titre': 'Audience tribunal',
-          'date': DateTime.now().add(Duration(days: 5)),
-          'heure': '09:30',
-          'duree': '2h',
+          'date': date,
+          'heure': heure,
+          'duree': '',
           'type': 'audience',
-        },
-      ];
-    });
+        };
+      }).where((e) => (e['date'] as DateTime).isAfter(now)).toList();
+
+      mapped.sort((a, b) => (a['date'] as DateTime).compareTo(b['date'] as DateTime));
+      setState(() {
+        rendezVous = mapped;
+      });
+    } catch (e) {
+      // En cas d'erreur, laisser vide
+    }
   }
+
+
 
   Future<void> logout() async {
     await AuthService.logout();
@@ -124,34 +151,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return MainScaffold(
+    return navBar(
       currentIndex: 0,
       child: Scaffold(
-        backgroundColor: Colors.grey[50],
+        backgroundColor: Colors.blue[50],
         appBar: AppBar(
-          title: Text('Tableau de bord',
-            style: TextStyle(
-              color:Colors.white,
-              fontWeight: FontWeight.bold
-            )),
-          backgroundColor: Colors.blue[700],
+          automaticallyImplyLeading: false,
+          backgroundColor: Colors.blue[50],
           elevation: 0,
-          actions: [
-            IconButton(
-              icon: Icon(Icons.notifications, color: Colors.white),
-              onPressed: () {
-                _showNotifications();
-              },
-              tooltip: 'Notifications',
-            ),
-            IconButton(
-              icon: Icon(Icons.person, color: Colors.white),
-              onPressed: () {
-                Navigator.pushNamed(context, '/profile');
-              },
-              tooltip: 'Profil',
-            ),
-          ],
+          toolbarHeight: 0,
         ),
         body: isLoading
             ? Center(child: CircularProgressIndicator())
@@ -161,11 +169,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   physics: AlwaysScrollableScrollPhysics(),
                   child: Column(
                     children: [
-                      //_buildHeader(),
+                      _buildGreetingHeader(),
                       _buildStatistics(),
                       _buildQuickActions(),
                       _buildUpcomingEvents(),
-                      _buildRecentNotifications(),
                       _buildRecentDocuments(),
                       SizedBox(height: 20),
                     ],
@@ -212,7 +219,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }*/
 
   Widget _buildStatistics() {
-    final prochainRdv = _getProchainRendezVous();
     return Padding(
       padding: EdgeInsets.all(16),
       child: Column(
@@ -236,7 +242,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Colors.blue,
                 ),
               ),
-              SizedBox(width: 12),
+
               Expanded(
                 child: _buildStatCard(
                   'Factures',
@@ -247,26 +253,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-          SizedBox(height: 12),
+
           Row(
             children: [
               Expanded(
                 child: _buildStatCard(
                   'Prochain RDV',
-                  prochainRdv != null
-                    ? '${_formatDateRdv(prochainRdv['date'])}\n${prochainRdv['titre']}'
-                    : 'Aucun',
+                  _formatProchaineAudience(),
                   Icons.event,
                   Colors.orange,
                 ),
               ),
-              SizedBox(width: 12),
+
               Expanded(
                 child: _buildStatCard(
-                  'Total',
-                  '${totalMontant.toStringAsFixed(2)} €',
-                  Icons.euro,
-                  Colors.purple,
+                  'Documents',
+                  nbDocuments.toString(),
+                  Icons.description,
+                  Colors.blue,
                 ),
               ),
             ],
@@ -321,7 +325,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Text(
               value,
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 20,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),
@@ -352,31 +356,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
               fontWeight: FontWeight.bold,
             ),
           ),
-          SizedBox(height: 16),
-          // Ligne 1 : Affaires, Factures
-          /*Row(
-            children: [
-              Expanded(
-                child: _buildActionButton(
-                  'Affaires',
-                  Icons.folder,
-                  Colors.blue,
-                  () => Navigator.pushNamed(context, '/affaires'),
-                ),
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: _buildActionButton(
-                  'Factures',
-                  Icons.receipt_long,
-                  Colors.green,
-                  () => Navigator.pushNamed(context, '/factures'),
-                ),
-              ),
-            ],
-          ),*/
-          SizedBox(height: 12),
 
+          // Ligne 1 : Audiences, Étapes judiciaires
           Row(
             children: [
               Expanded(
@@ -387,7 +368,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   () => Navigator.pushNamed(context, '/audiences'),
                 ),
               ),
-              SizedBox(width: 12),
+
               Expanded(
                 child: _buildActionButton(
                   'Étapes judiciaires',
@@ -398,73 +379,91 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-          SizedBox(height: 12),
 
           Row(
             children: [
               Expanded(
                 child: _buildActionButton(
-                  'Nouvelle affaire',
-                  Icons.add,
-                  Colors.blue,
-                  () => _showNewAffaire(),
+                  'Documents',
+                  Icons.description,
+                  Colors.teal,
+                  () => Navigator.pushNamed(context, '/documents'),
                 ),
               ),
-              SizedBox(width: 12),
-              Expanded(
-                child: _buildActionButton(
-                  'Payer facture',
-                  Icons.payment,
-                  Colors.green,
-                  () => _showPayment(),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
 
-          Row(
-            children: [
               Expanded(
                 child: _buildActionButton(
-                  'Prendre RDV',
+                  '...',
                   Icons.calendar_today,
                   Colors.orange,
-                  () => _showAppointment(),
-                ),
-              ),
-              SizedBox(width: 12),
-              Expanded(
-                child: _buildActionButton(
-                  'Contacter avocat',
-                  Icons.message,
-                  Colors.purple,
-                  () => _showContact(),
+                  () => Navigator.pushNamed(context, ''),
                 ),
               ),
             ],
           ),
           SizedBox(height: 12),
-
           Row(
             children: [
-              Expanded(
-                child: _buildActionButton(
-                  'Contrats',
-                  Icons.description,
-                  Colors.brown,
-                  () => Navigator.pushNamed(context, '/contrats'),
-                ),
-              ),
               SizedBox(width: 12),
-              Expanded(child: Container()), // Pour garder l'alignement
+              if (!isProfileLoading && clientProfile != null && clientProfile!['contrat'] != null)
+                Expanded(
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.pushNamed(context, '/contrats');
+                    },
+                    child: Card(
+                      elevation: 2,
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.description, color: Colors.brown, size: 32),
+                            SizedBox(height: 8),
+                            Text('Contrat', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
             ],
           ),
+          SizedBox(height: 12),
+          // Affichage de la carte contrat juste ici, uniquement pour les sociétés
+          // if (!isProfileLoading && clientProfile != null && clientProfile!['type_client'] == 'societe')
+          //   Card(
+          //     margin: EdgeInsets.only(top: 8, bottom: 8),
+          //     child: ListTile(
+          //       leading: Icon(Icons.description, color: Colors.brown),
+          //       title: Text(
+          //         clientProfile!['contrat'] != null
+          //           ? 'Contrat: \\${clientProfile!['contrat']['idcontrat'] ?? ''}'
+          //           : 'Aucun contrat disponible'
+          //       ),
+          //       subtitle: Text(
+          //         clientProfile!['contrat'] != null
+          //           ? 'Montant: \\${clientProfile!['contrat']['montant'] ?? ''}'
+          //           : ''
+          //       ),
+          //       trailing: clientProfile!['contrat'] != null
+          //         ? IconButton(
+          //             icon: Icon(Icons.download),
+          //             onPressed: () {
+          //               // TODO: ouvrir ou télécharger le contrat
+          //               ScaffoldMessenger.of(context).showSnackBar(
+          //                 SnackBar(content: Text('Téléchargement du contrat...')),
+          //               );
+          //             },
+          //           )
+          //         : null,
+          //     ),
+          //   ),
+          // Ligne Contrats supprimée pour les clients
         ],
       ),
     );
   }
-
 // ------------- wigdet des actions-------------
 
   Widget _buildActionButton(String title, IconData icon, Color color, VoidCallback onTap) {
@@ -492,6 +491,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       ),
     );
   }
+
 //-------------evenements --------
 
   Widget _buildUpcomingEvents() {
@@ -510,10 +510,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
-              TextButton(
-                onPressed: _showCalendar,
-                child: Text('Voir tout'), //calendrier
-              ),
+
             ],
           ),
           SizedBox(height: 16),
@@ -575,10 +572,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
-              ),
-              TextButton(
-                onPressed: _showNotifications,
-                child: Text('Voir tout'),
               ),
             ],
           ),
@@ -644,28 +637,36 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.description, color: Colors.blue),
-              title: Text('Contrat d\'engagement'),
-              subtitle: Text('Mis à jour le 10/12/2024'),
-              trailing: Icon(Icons.download),
-              onTap: () => _downloadDocument('contrat'),
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.description, color: Colors.green),
-              title: Text('Facture #F2024-001'),
-              subtitle: Text('Générée le 08/12/2024'),
-              trailing: Icon(Icons.download),
-              onTap: () => _downloadDocument('facture'),
-            ),
-          ),
+          if (recentDocuments.isEmpty)
+            Card(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  'Aucun document récent',
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
+              ),
+            )
+          else
+            ...recentDocuments.take(5).map((doc) {
+              final String nom = (doc['nom_fichier'] ?? doc['name'] ?? 'Document').toString();
+              final String dateStr = (doc['date_original'] ?? doc['date'] ?? doc['created_at'] ?? doc['date_creation'] ?? '').toString();
+              return Card(
+                child: ListTile(
+                  leading: Icon(Icons.description, color: Colors.blue),
+                  title: Text(nom, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(dateStr.isNotEmpty ? dateStr : '—'),
+                  trailing: Icon(Icons.open_in_new),
+                  onTap: () => Navigator.pushNamed(context, '/documents'),
+                ),
+              );
+            }).toList(),
         ],
       ),
     );
   }
+
+
 
   IconData _getNotificationIcon(String type) {
     switch (type) {
@@ -705,6 +706,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 
+  String _formatProchaineAudience() {
+    if (prochaineAudience == null) return 'Aucun';
+    final String date = (prochaineAudience!['date'] ?? '').toString();
+    final String? heure = prochaineAudience!['heure']?.toString();
+    if (date.isEmpty) return 'Aucun';
+    return heure != null && heure.isNotEmpty ? '$date\n$heure' : date;
+  }
+
   // Méthodes pour les actions
   void _showNotifications() {
     showDialog(
@@ -734,75 +743,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
         ],
       ),
-    );
-  }
-
-/*void _showProfile() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text('Profil'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            CircleAvatar(
-              radius: 40,
-              child: Icon(Icons.person, size: 40),
-            ),
-            SizedBox(height: 16),
-            Text('Client', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            SizedBox(height: 8),
-            Text('client@example.com'),
-            SizedBox(height: 16),
-            ListTile(
-              leading: Icon(Icons.settings),
-              title: Text('Paramètres'),
-                onTap: () {
-                Navigator.pop(context);
-                _showSettings();
-              },
-            ),
-            ListTile(
-              leading: Icon(Icons.logout),
-              title: Text('Déconnexion'),
-              onTap: () {
-                Navigator.pop(context);
-                logout();
-              },
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Fermer'),
-          ),
-        ],
-      ),
-    );
-  }*/
-
-  void _showNewAffaire() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Fonctionnalité à implémenter')),
-    );
-  }
-
-  void _showPayment() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Fonctionnalité de paiement à implémenter')),
-    );
-  }
-
-  void _showAppointment() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Fonctionnalité de rendez-vous à implémenter')),
-    );
-  }
-
-  void _showContact() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Fonctionnalité de contact à implémenter')),
     );
   }
 
@@ -865,9 +805,133 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void _showSettings() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Paramètres à implémenter')),
+  // ------------------ en-tête de salutation ------------------
+  Widget _buildGreetingHeader() {
+    final String nomClient = (clientProfile != null)
+        ? (clientProfile!['nom_complet'] ?? clientProfile!['nom'] ?? clientProfile!['username'] ?? '').toString()
+        : '';
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+      child: Card(
+        color: Colors.white,
+        elevation: 2,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Tableau de bord',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF374151),
+                      ),
+                    ),
+                    SizedBox(height: 4),
+                    Text(
+                      'Bonjour${nomClient.isNotEmpty ? ', ' : ''}$nomClient',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF111827),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Row(
+                children: [
+                  _roundHeaderButton(
+                    icon: Icons.notifications_on_outlined,
+                    onTap: () { Navigator.pushNamed(context, '/notifications'); },
+                  ),
+                  SizedBox(width: 8),
+                  _roundHeaderButton(
+                    icon: Icons.person_outline,
+                    onTap: () { Navigator.pushNamed(context, '/profile'); },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
+
+  Widget _roundHeaderButton({required IconData icon, required VoidCallback onTap}) {
+    return Container(
+      width: 44,
+      height: 44,
+      decoration: BoxDecoration(
+        color: Colors.white, // fond simple
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.12), // ombre légère
+            blurRadius: 6,
+            offset: const Offset(1, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: Center(
+            child: Icon(
+              icon,
+              color: Colors.blue, // bleu vif comme ton screenshot
+              size: 20, // bien centré
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
+  // ------------------ documents récents (chargement) ------------------
+  Future<void> _loadRecentDocuments() async {
+    try {
+      final affaires = await api.fetchAffaires();
+      final List<Map<String, dynamic>> allDocs = [];
+      for (final a in affaires) {
+        final int? id = a['idaffaire'] as int? ?? int.tryParse('${a['idaffaire']}');
+        if (id == null) continue;
+        final docs = await api.fetchFichiersAffaire(id);
+        for (final d in docs) {
+          if (d is Map<String, dynamic>) allDocs.add(d);
+        }
+      }
+      DateTime parseDate(Map<String, dynamic> d) {
+        final candidates = [
+          d['date_original'], d['date'], d['created_at'], d['date_creation'], d['uploaded_at']
+        ];
+        for (final c in candidates) {
+          if (c == null) continue;
+          try {
+            return DateTime.parse(c.toString());
+          } catch (_) {}
+        }
+        return DateTime.fromMillisecondsSinceEpoch(0);
+      }
+      allDocs.sort((a, b) => parseDate(b).compareTo(parseDate(a)));
+      setState(() {
+        recentDocuments = allDocs.take(5).map((e) => e).toList().cast<Map<String, dynamic>>();
+      });
+    } catch (e) {
+      // silencieux
+    }
+  }
+
 }

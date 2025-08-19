@@ -15,6 +15,7 @@ class _LoginScreenState extends State<LoginScreen> {
   String password = '';
   bool isLoading = false;
   String? errorMessage;
+  bool _obscurePassword = true;
 
   Future<void> login() async {
     setState(() {
@@ -23,7 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final url = Uri.parse('http://192.168.1.46:8000/api/token/');
+      final url = Uri.parse('http://192.168.11.241:8000/api/token/');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
@@ -89,9 +90,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(12.0),
-                      child: Image.asset('assets/logo.png', fit: BoxFit.contain),
+                    child: Center(
+                      child: Icon(
+                        Icons.gavel,
+                        color: Colors.blue[800],
+                        size: 48,
+                      ),
                     ),
                   ),
                   SizedBox(height: 24),
@@ -104,7 +108,17 @@ class _LoginScreenState extends State<LoginScreen> {
                       letterSpacing: 1.2,
                     ),
                   ),
-                  SizedBox(height: 32),
+                  SizedBox(height: 8),
+                  Text(
+                    'Accédez à vos affaires judiciaires',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  SizedBox(height: 24),
                   Form(
                     key: _formKey,
                     child: Column(
@@ -113,10 +127,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           decoration: InputDecoration(
                             filled: true,
                             fillColor: Colors.white,
-                            labelText: 'Nom d\'utilisateur',
+                            hintText: "Entrez votre nom d'utilisateur",
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(30),
                               borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: BorderSide(color: Colors.transparent, width: 2),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: BorderSide(color: Colors.amber, width: 2),
                             ),
                             prefixIcon: Icon(Icons.person),
                           ),
@@ -128,14 +150,31 @@ class _LoginScreenState extends State<LoginScreen> {
                           decoration: InputDecoration(
                             filled: true,
                             fillColor: Colors.white,
-                            labelText: 'Mot de passe',
+                            hintText: 'Entrez votre mot de passe',
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(30),
                               borderSide: BorderSide.none,
                             ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: BorderSide(color: Colors.transparent, width: 2),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(30),
+                              borderSide: BorderSide(color: Colors.amber, width: 2),
+                            ),
                             prefixIcon: Icon(Icons.lock),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                                color: Colors.amber[700],
+                              ),
+                              onPressed: () => setState(() {
+                                _obscurePassword = !_obscurePassword;
+                              }),
+                            ),
                           ),
-                          obscureText: true,
+                          obscureText: _obscurePassword,
                           onChanged: (val) => password = val,
                           validator: (val) => val == null || val.isEmpty ? 'Champ requis' : null,
                         ),
@@ -158,8 +197,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   },
                                   style: ElevatedButton.styleFrom(
                                     padding: EdgeInsets.symmetric(vertical: 16),
-                                    backgroundColor: Colors.yellow[700],
-                                    foregroundColor: Colors.black,
+                                    backgroundColor: Colors.amber[700],
+                                    foregroundColor: Colors.white,
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(30),
                                     ),
@@ -171,7 +210,16 @@ class _LoginScreenState extends State<LoginScreen> {
                       ],
                     ),
                   ),
-                  SizedBox(height: 32),
+                  SizedBox(height: 28),
+                  Text(
+                    'Application sécurisée pour le suivi de vos affaires',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.9),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
                 ],
               ),
             ),

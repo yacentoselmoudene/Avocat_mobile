@@ -19,10 +19,19 @@ class _FacturesScreenState extends State<FacturesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return MainScaffold(
+    return navBar(
       currentIndex: 2,
       child: Scaffold(
-        appBar: AppBar(title: Text('Mes factures')),
+        backgroundColor: Colors.blue[50],
+        appBar: AppBar(
+          title: Text('Mes factures'),
+          titleTextStyle: TextStyle( color: Color(0xFFF59E0B),
+              fontWeight: FontWeight.bold,
+              fontSize: 20 ),
+          automaticallyImplyLeading: false,
+          backgroundColor: Colors.blue[50],
+          elevation: 0,
+        ),
         body: FutureBuilder<List<dynamic>>(
           future: factures,
           builder: (context, snapshot) {

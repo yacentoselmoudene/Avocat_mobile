@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "630972222842",
+    "project_id": "avocat-dc133",
+    "storage_bucket": "avocat-dc133.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:630972222842:android:81a059e17bbddc07675ac3",
+        "android_client_info": {
+          "package_name": "com.example.avocat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDvONw4mMdyG0rJ0V1h9qaRJE-a3ULjV9c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

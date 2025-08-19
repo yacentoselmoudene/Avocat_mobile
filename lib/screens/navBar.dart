@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-class MainScaffold extends StatelessWidget {
+class navBar extends StatelessWidget {
   final Widget child;
   final int currentIndex;
 
-  const MainScaffold({
+  const navBar({
     Key? key,
     required this.child,
     required this.currentIndex,
@@ -33,35 +33,56 @@ class MainScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.blue[50],
       body: child,
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: currentIndex,
-        selectedItemColor: Colors.blue[700],
-        unselectedItemColor: Colors.grey[600],
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard),
-            label: 'Accueil',
+      bottomNavigationBar: SafeArea(
+        bottom: true,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.06),
+                  blurRadius: 12,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: BottomNavigationBar(
+                type: BottomNavigationBarType.fixed,
+                backgroundColor: Colors.white,
+                elevation: 0,
+                currentIndex: currentIndex,
+                selectedItemColor: Colors.blue[700],
+                unselectedItemColor: Colors.grey[600],
+                items: const [
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.dashboard),
+                    label: 'Accueil',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.folder),
+                    label: 'Mes affaires',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.receipt_long),
+                    label: 'Mes factures',
+                  ),
+                  BottomNavigationBarItem(
+                    icon: Icon(Icons.calendar_today),
+                    label: 'Calendrier',
+                  ),
+                ],
+                onTap: (index) => _onTabTapped(context, index),
+              ),
+            ),
           ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.folder),
-            label: 'Affaires',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.receipt_long),
-            label: 'Factures',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.calendar_today),
-            label: 'Calendrier',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.message),
-            label: 'Messages',
-          ),
-        ],
-        onTap: (index) => _onTabTapped(context, index),
+        ),
       ),
     );
   }
