@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 import '../services/api_service.dart';
 import '../config/api_config.dart';
 import 'navBar.dart';
@@ -27,7 +28,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     if (url == null || url.trim().isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Document indisponible (URL vide)')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.documentUnavailable)),
       );
       return;
     }
@@ -35,7 +36,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
     final success = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Impossible d\'ouvrir l\'URL: $url')),
+        SnackBar(content: Text(AppLocalizations.of(context)!.cannotOpenUrl(url))),
       );
     }
   }
@@ -64,7 +65,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
       child: Scaffold(
         backgroundColor: Colors.blue[50],
         appBar: AppBar(
-          title: const Text('Mes documents'),
+          title: Text(AppLocalizations.of(context)!.myDocuments),
           titleTextStyle: TextStyle( color: Color(0xFFF59E0B),
               fontWeight: FontWeight.bold,
               fontSize: 20 ),
@@ -78,11 +79,11 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               return const Center(child: CircularProgressIndicator());
             }
             if (snapshot.hasError) {
-              return Center(child: Text('Erreur: ${snapshot.error}'));
+              return Center(child: Text('${AppLocalizations.of(context)!.error}: ${snapshot.error}'));
             }
             final affaires = snapshot.data ?? [];
             if (affaires.isEmpty) {
-              return const Center(child: Text('Aucune affaire trouvée'));
+              return Center(child: Text(AppLocalizations.of(context)!.noCases));
             }
 
             return ListView.separated(
@@ -90,7 +91,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
               itemBuilder: (context, index) {
                 final affaire = affaires[index];
                 final int affaireId = (affaire['idaffaire'] as int?) ?? int.tryParse('${affaire['idaffaire']}') ?? -1;
-                final String titre = 'Affaire ${affaire['numero_dossier'] ?? affaireId}';
+                final String titre = AppLocalizations.of(context)!.caseTitle((affaire['numero_dossier'] ?? affaireId).toString());
                 return  Card(
                   elevation: 4,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -147,9 +148,9 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                 }
                                 final docs = docsSnap.data ?? [];
                                 if (docs.isEmpty) {
-                                  return const Padding(
-                                    padding: EdgeInsets.all(16),
-                                    child: Text('📂 Aucun document trouvé'),
+                                  return Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Text(AppLocalizations.of(context)!.noDocs),
                                   );
                                 }
                                 return ListView.separated(
@@ -175,7 +176,7 @@ class _DocumentsScreenState extends State<DocumentsScreen> {
                                       subtitle: Text(type, style: TextStyle(color: Colors.grey[600])),
                                       trailing: IconButton(
                                         icon: const Icon(Icons.open_in_new_rounded),
-                                        tooltip: 'Ouvrir / Télécharger',
+                                        tooltip: AppLocalizations.of(context)!.openOrDownload,
                                         onPressed: () => _openUrl(url),
                                       ),
                                       onTap: () => _openUrl(url),

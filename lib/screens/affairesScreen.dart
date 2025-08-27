@@ -51,7 +51,7 @@ class _AffairesScreenState extends State<AffairesScreen> {
           elevation: 0,
           actions: [
             IconButton(
-              icon: Icon(Icons.refresh),
+              icon: Icon(Icons.refresh, color: Color(0xFFF59E0B)),
               onPressed: _refreshAffaires,
             ),
           ],
@@ -64,58 +64,71 @@ class _AffairesScreenState extends State<AffairesScreen> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    CircularProgressIndicator(color: Colors.blue[700]),
+                    CircularProgressIndicator(color: Color(0xFFF59E0B)),
                     SizedBox(height: 16),
-                    Text('Chargement des affaires...'),
+                    Text('Chargement des affaires...', style: TextStyle(color: Colors.grey[700], fontWeight: FontWeight.w600)),
                   ],
                 ),
               );
             } else if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.error_outline, size: 64, color: Colors.red),
-                    SizedBox(height: 16),
-                    Text(
-                      'Erreur lors du chargement',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      '${snapshot.error}',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                    SizedBox(height: 16),
-                    ElevatedButton(
-                      onPressed: _refreshAffaires,
-                      child: Text('Réessayer'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue[700],
-                        foregroundColor: Colors.white,
+              return Padding(
+                padding: EdgeInsets.all(16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.red.withOpacity(0.2)),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 12, offset: Offset(0, 6)),
+                    ],
+                  ),
+                  padding: EdgeInsets.all(20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.error_outline, size: 48, color: Colors.red),
+                      SizedBox(height: 12),
+                      Text('Erreur lors du chargement', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.red[700])),
+                      SizedBox(height: 8),
+                      Text('${snapshot.error}', textAlign: TextAlign.center, style: TextStyle(color: Colors.grey[600])),
+                      SizedBox(height: 14),
+                      ElevatedButton.icon(
+                        onPressed: _refreshAffaires,
+                        icon: Icon(Icons.refresh),
+                        label: Text('Réessayer'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Color(0xFFF59E0B),
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               );
             } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-              return Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.folder_open, size: 64, color: Colors.grey),
-                    SizedBox(height: 16),
-                    Text(
-                      'Aucune affaire trouvée',
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'Vous n\'avez pas encore d\'affaires en cours',
-                      style: TextStyle(color: Colors.grey[600]),
-                    ),
-                  ],
+              return Padding(
+                padding: EdgeInsets.all(16),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: Colors.grey.withOpacity(0.15)),
+                    boxShadow: [
+                      BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 4)),
+                    ],
+                  ),
+                  padding: EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.folder_open, size: 56, color: Colors.grey[500]),
+                      SizedBox(height: 12),
+                      Text('Aucune affaire trouvée', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.grey[800])),
+                      SizedBox(height: 6),
+                      Text('Vous n\'avez pas encore d\'affaires en cours', style: TextStyle(color: Colors.grey[600])),
+                    ],
+                  ),
                 ),
               );
             }
@@ -127,29 +140,36 @@ class _AffairesScreenState extends State<AffairesScreen> {
                 itemCount: snapshot.data!.length,
                 itemBuilder: (context, index) {
                   final affaire = snapshot.data![index];
-                  return  Card(
-                    margin: EdgeInsets.only(bottom: 16),
-                    elevation: 4,
-                    shape: RoundedRectangleBorder(
+                  return  Container(
+                    margin: EdgeInsets.only(bottom: 14),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.blue.withOpacity(0.15)),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 4)),
+                      ],
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(16),
-                      child: Theme( // 🔹 suppression des traits noirs
+                      child: Theme(
                         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                         child: ExpansionTile(
                           collapsedBackgroundColor: Colors.white,
                           backgroundColor: Colors.grey[50],
                           tilePadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          leading: CircleAvatar(
-                            radius: 22,
-                            backgroundColor: Colors.blue[600],
-                            child: Icon(Icons.gavel, color: Colors.white, size: 22),
+                          leading: Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(color: Colors.blue.withOpacity(0.15), shape: BoxShape.circle),
+                            child: Icon(Icons.gavel, color: Colors.blue[700]),
                           ),
                           title: Text(
                             'Affaire ${affaire['numero_dossier'] ?? affaire['idaffaire'] ?? 'N/A'}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.w700,
                               fontSize: 16,
                               color: Colors.blue[900],
                             ),
@@ -158,35 +178,24 @@ class _AffairesScreenState extends State<AffairesScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (affaire['client_nom'] != null)
-                                Text(
-                                  '👤 ${affaire['client_nom']}',
-                                  style: TextStyle(color: Colors.grey[700]),
-                                ),
+                                Text('👤 ${affaire['client_nom']}', style: TextStyle(color: Colors.grey[700])),
                               if (affaire['type_affaire_libelle'] != null)
-                                Text(
-                                  '⚖️ ${affaire['type_affaire_libelle']}',
-                                  style: TextStyle(color: Colors.grey[600], fontSize: 13),
-                                ),
+                                Text('⚖️ ${affaire['type_affaire_libelle']}', style: TextStyle(color: Colors.grey[600], fontSize: 13)),
                             ],
                           ),
                           children: [
-                            AnimatedSwitcher( // 🔹 animation fade + slide
+                            AnimatedSwitcher(
                               duration: Duration(milliseconds: 400),
                               transitionBuilder: (child, animation) {
-                                final offsetAnimation = Tween<Offset>(
-                                  begin: Offset(0.0, 0.1),
-                                  end: Offset.zero,
-                                ).animate(animation);
-                                return FadeTransition(
-                                  opacity: animation,
-                                  child: SlideTransition(position: offsetAnimation, child: child),
-                                );
+                                final offsetAnimation = Tween<Offset>(begin: Offset(0.0, 0.1), end: Offset.zero).animate(animation);
+                                return FadeTransition(opacity: animation, child: SlideTransition(position: offsetAnimation, child: child));
                               },
                               child: Container(
-                                key: ValueKey(affaire['idaffaire']), // éviter glitch d’animation
+                                key: ValueKey(affaire['idaffaire']),
                                 decoration: BoxDecoration(
-                                  color: Colors.grey[100],
+                                  color: Colors.grey[50],
                                   borderRadius: BorderRadius.vertical(bottom: Radius.circular(16)),
+                                  border: Border(top: BorderSide(color: Colors.grey[200]!)),
                                 ),
                                 padding: EdgeInsets.all(16),
                                 child: Column(
@@ -205,7 +214,8 @@ class _AffairesScreenState extends State<AffairesScreen> {
                                     if (affaire['avocat_demandeur_nom'] != null)
                                       _buildInfoRow('Avocat demandeur', affaire['avocat_demandeur_nom']),
                                     SizedBox(height: 16),
-                                    Center(
+                                    Align(
+                                      alignment: Alignment.centerRight,
                                       child: ElevatedButton.icon(
                                         onPressed: () {
                                           final int affaireId = (affaire['idaffaire'] as int?) ?? int.tryParse('${affaire['idaffaire']}') ?? -1;
@@ -216,10 +226,8 @@ class _AffairesScreenState extends State<AffairesScreen> {
                                         style: ElevatedButton.styleFrom(
                                           backgroundColor: Color(0xFFF59E0B),
                                           foregroundColor: Colors.white,
-                                          padding: EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(30),
-                                          ),
+                                          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                         ),
                                       ),
                                     ),
@@ -245,24 +253,30 @@ class _AffairesScreenState extends State<AffairesScreen> {
 
   Widget _buildInfoRow(String label, String value) {
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 4),
+      padding: EdgeInsets.symmetric(vertical: 6),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(
-            width: 120,
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.blue.withOpacity(0.08),
+              borderRadius: BorderRadius.circular(8),
+            ),
             child: Text(
-              '$label:',
+              '$label',
               style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: Colors.grey[700],
+                fontWeight: FontWeight.w700,
+                color: Colors.blue[800],
+                fontSize: 12,
               ),
             ),
           ),
+          SizedBox(width: 8),
           Expanded(
             child: Text(
               value,
-              style: TextStyle(color: Colors.black87),
+              style: TextStyle(color: Colors.grey[800], fontWeight: FontWeight.w600),
             ),
           ),
         ],

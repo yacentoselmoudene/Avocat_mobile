@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 class navBar extends StatelessWidget {
   final Widget child;
@@ -60,22 +61,22 @@ class navBar extends StatelessWidget {
                 currentIndex: currentIndex,
                 selectedItemColor: Colors.blue[700],
                 unselectedItemColor: Colors.grey[600],
-                items: const [
+                items: [
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.dashboard),
-                    label: 'Accueil',
+                    icon: const Icon(Icons.dashboard),
+                    label: AppLocalizations.of(context)!.navHome,
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.folder),
-                    label: 'Mes affaires',
+                    icon: const Icon(Icons.folder),
+                    label: AppLocalizations.of(context)!.navAffaires,
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.receipt_long),
-                    label: 'Mes factures',
+                    icon: const Icon(Icons.receipt_long),
+                    label: AppLocalizations.of(context)!.navFactures,
                   ),
                   BottomNavigationBarItem(
-                    icon: Icon(Icons.calendar_today),
-                    label: 'Calendrier',
+                    icon: const Icon(Icons.calendar_today),
+                    label: AppLocalizations.of(context)!.navCalendrier,
                   ),
                 ],
                 onTap: (index) => _onTabTapped(context, index),

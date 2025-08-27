@@ -30,6 +30,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: ^0.20.2
   http: ^1.1.0
   flutter_secure_storage: ^9.0.0
 
@@ -64,6 +67,8 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  # Enable code generation (runs gen-l10n automatically on build)
+  generate: true
 
   # To add assets to your application, add an assets section, like this:
   assets:

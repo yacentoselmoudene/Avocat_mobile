@@ -34,11 +34,11 @@ class _SplashScreenState extends State<SplashScreen>
 
     // Contrôleur pour la barre de progression
     _progressController = AnimationController(
-      duration: Duration(milliseconds: 3500), // 3.5 secondes
+      duration: Duration(milliseconds: 2000), // 2 secondes
       vsync: this,
     );
 
-    // Animation de fade in - PLUS PROGRESSIVE
+    // Animation de fade
     _fadeAnimation = Tween<double>(
       begin: 0.0,
       end: 1.0,
@@ -47,22 +47,22 @@ class _SplashScreenState extends State<SplashScreen>
       curve: Interval(0.0, 0.8, curve: Curves.easeOut), // Plus long
     ));
 
-    // Animation de scale pour le logo - PLUS SPECTACULAIRE
+    // Animation de scale pour le logo
     _scaleAnimation = Tween<double>(
-      begin: 0.1, // Commence plus petit
+      begin: 0.1,
       end: 1.0,
     ).animate(CurvedAnimation(
       parent: _mainController,
-      curve: Interval(0.0, 0.6, curve: Curves.elasticOut), // Plus tôt
+      curve: Interval(0.0, 0.6, curve: Curves.elasticOut),
     ));
 
-    // Animation de slide pour le texte - PLUS VISIBLE
+    // Animation de slide pour le texte
     _slideAnimation = Tween<double>(
       begin: 80.0, // Plus de mouvement
       end: 0.0,
     ).animate(CurvedAnimation(
       parent: _mainController,
-      curve: Interval(0.3, 0.9, curve: Curves.easeOutCubic), // Plus tard
+      curve: Interval(0.3, 0.9, curve: Curves.easeOutCubic),
     ));
 
     // Animation de la barre de progression
@@ -117,7 +117,7 @@ class _SplashScreenState extends State<SplashScreen>
 
     return Scaffold(
       body: Container(
-        // GARANTIR QUE LE GRADIENT COUVRE TOUT L'ÉCRAN
+
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
@@ -133,9 +133,9 @@ class _SplashScreenState extends State<SplashScreen>
           ),
         ),
         child: SafeArea(
-          child: Center( // CENTRER TOUT LE CONTENU
+          child: Center(
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center, // CENTRER VERTICALEMENT
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Logo principal avec animations
                 AnimatedBuilder(

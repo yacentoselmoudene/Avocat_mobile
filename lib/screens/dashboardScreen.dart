@@ -1,3 +1,4 @@
+import 'package:avocat/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
@@ -14,6 +15,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   int nbFactures = 0;
   int nbDocuments = 0;
   Map<String, dynamic>? prochaineAudience;
+  int unreadNotifCount = 0;
 
   bool isLoading = true;
   List<Map<String, dynamic>> notifications = [];
@@ -29,6 +31,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     loadData();
     loadNotifications();
     loadClientProfile();
+    _refreshUnreadNotifications();
   }
 
   Future<void> loadClientProfile() async {
@@ -48,7 +51,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         isProfileLoading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur de chargement du profil : $e')),
+        SnackBar(content: Text('${AppLocalizations.of(context)!.error}: $e')),
       );
     }
   }
@@ -71,7 +74,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         isLoading = false;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Erreur de chargement : $e')),
+        SnackBar(content: Text('${AppLocalizations.of(context)!.error}: $e')),
       );
     }
   }
@@ -108,6 +111,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  Future<void> _refreshUnreadNotifications() async {
+    try {
+      final count = await api.fetchUnreadNotificationCount();
+      if (mounted) {
+        setState(() { unreadNotifCount = count; });
+      }
+    } catch (_) {}
+  }
+
   Future<void> loadRendezVousFromApi(int clientId) async {
     try {
       final audiences = await api.fetchAudiencesPourClient(clientId, futureOnly: true);
@@ -123,13 +135,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
           date = now;
         }
         final String heure = (a['heureaudience'] ?? '').toString();
+        
+        //use nouveaux champs
+        final String type = a['type_rendez_vous'] ?? 'AUDIENCE';
+        final String titre = a['titre'] ?? _getDefaultTitre(type);
+
+        // Lieu: priorité au champ "lieu" sinon fallback sur idtribunal {nom/adresse}
+        String lieu = (a['lieu'] ?? '').toString().trim();
+        if (lieu.isEmpty) {
+          final tribunal = a['idtribunal'];
+          final String tribunalName = (tribunal is Map && tribunal['nomtribunal'] != null)
+              ? tribunal['nomtribunal'].toString()
+              : '';
+          final String tribunalAddress = (tribunal is Map && tribunal['adressetribunal'] != null)
+              ? tribunal['adressetribunal'].toString()
+              : '';
+          final String composed = [tribunalName, tribunalAddress]
+              .where((s) => s.trim().isNotEmpty)
+              .join(' - ');
+          if (composed.isNotEmpty) lieu = composed;
+        }
+
+        final String statut = a['statut'] ?? 'PLANIFIE';
+        
         return {
           'id': a['idaudience'] ?? a['id'] ?? dateStr.hashCode,
-          'titre': 'Audience tribunal',
+          'titre': titre,
           'date': date,
           'heure': heure,
           'duree': '',
-          'type': 'audience',
+          'type': type.toLowerCase(),
+          'lieu': lieu,
+          'statut': statut,
         };
       }).where((e) => (e['date'] as DateTime).isAfter(now)).toList();
 
@@ -138,10 +175,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
         rendezVous = mapped;
       });
     } catch (e) {
-      // En cas d'erreur, laisser vide
+      // En cas d'erreur vide
     }
   }
 
+  String _getDefaultTitre(String type) {
+    switch (type) {
+      case 'AUDIENCE': return AppLocalizations.of(context)!.rdvAudience;
+      case 'CONSULTATION': return AppLocalizations.of(context)!.rdvConsultation;
+      case 'REUNION': return AppLocalizations.of(context)!.rdvReunion;
+      case 'SIGNATURE': return AppLocalizations.of(context)!.rdvSignature;
+      default: return AppLocalizations.of(context)!.rdvGeneric;
+    }
+  }
 
 
   Future<void> logout() async {
@@ -183,40 +229,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  /*Widget _buildHeader() {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [Colors.blue[700]!, Colors.blue[500]!],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Bienvenue !',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: Colors.white,
-            ),
-          ),
-          SizedBox(height: 8),
-          Text(
-            'Voici un aperçu de vos affaires et factures',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.white70,
-            ),
-          ),
-        ],
-      ),
-    );
-  }*/
+
 
   Widget _buildStatistics() {
     return Padding(
@@ -224,28 +237,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Statistiques',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.blue.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.insights, color: Colors.blue[700]),
+              ),
+              SizedBox(width: 12),
+              Text(
+                AppLocalizations.of(context)!.stats,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
           SizedBox(height: 16),
           Row(
             children: [
               Expanded(
                 child: _buildStatCard(
-                  'Affaires',
+                  AppLocalizations.of(context)!.cases,
                   nbAffaires.toString(),
                   Icons.folder,
                   Colors.blue,
                 ),
               ),
-
+              SizedBox(width: 12),
               Expanded(
                 child: _buildStatCard(
-                  'Factures',
+                  AppLocalizations.of(context)!.invoices,
                   nbFactures.toString(),
                   Icons.receipt_long,
                   Colors.green,
@@ -253,24 +279,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-
+          SizedBox(height: 12),
           Row(
             children: [
               Expanded(
                 child: _buildStatCard(
-                  'Prochain RDV',
+                  AppLocalizations.of(context)!.nextAppointment,
                   _formatProchaineAudience(),
                   Icons.event,
                   Colors.orange,
                 ),
               ),
-
+              SizedBox(width: 12),
               Expanded(
                 child: _buildStatCard(
-                  'Documents',
+                  AppLocalizations.of(context)!.documents,
                   nbDocuments.toString(),
                   Icons.description,
-                  Colors.blue,
+                  Colors.indigo,
                 ),
               ),
             ],
@@ -281,65 +307,126 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _buildStatCard(String title, String value, IconData icon, Color color) {
-    if (title == 'Prochain RDV' && value != 'Aucun') {
-      final parts = value.split('\n');
-      final date = parts[0];
-      // final rdvTitle = parts.length > 1 ? parts[1] : '';
-      return Card(
-        elevation: 2,
-        child: Padding(
-          padding: EdgeInsets.all(16),
-          child: Column(
-            children: [
-              Icon(icon, color: color, size: 32),
-              SizedBox(height: 8),
-              Text(
-                date,
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: color,
-                ),
-              ),
-
-              Text(
-                title,
-                style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.grey[600],
-                ),
-              ),
-            ],
-          ),
+    final bool isAppointment = title == AppLocalizations.of(context)!.nextAppointment && value != 'Aucun';
+    return Container(
+      margin: EdgeInsets.symmetric(vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          colors: [
+            color.withOpacity(0.06),
+            color.withOpacity(0.02),
+          ],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
         ),
-      );
-    }
-    return Card(
-      elevation: 2,
+        border: Border.all(color: color.withOpacity(0.12)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       child: Padding(
-        padding: EdgeInsets.all(16),
-        child: Column(
+        padding: EdgeInsets.all(14),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 32),
-            SizedBox(height: 8),
-            Text(
-              value,
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: color,
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.15),
+                shape: BoxShape.circle,
               ),
+              child: Icon(icon, color: color, size: 22),
             ),
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
+            SizedBox(width: 12),
+            Expanded(
+              child: isAppointment
+                  ? _buildAppointmentValue(value, color)
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          value,
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: color,
+                          ),
+                        ),
+                        SizedBox(height: 2),
+                        Text(
+                          title,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildAppointmentValue(String value, Color color) {
+    final parts = value.split('\n');
+    final type = parts[0];
+    final dateHeure = parts.length > 1 ? parts[1] : '';
+    final lieu = parts.length > 2 ? parts[2] : '';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          type,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+        if (dateHeure.isNotEmpty) ...[
+          SizedBox(height: 2),
+          Text(
+            dateHeure,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[800],
+            ),
+          ),
+        ],
+        if (lieu.isNotEmpty) ...[
+          SizedBox(height: 2),
+          Text(
+            lieu,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              color: Colors.grey[600],
+            ),
+          ),
+        ],
+        SizedBox(height: 4),
+        Text(
+          AppLocalizations.of(context)!.nextAppointment,
+          style: TextStyle(
+            fontSize: 10,
+            color: Colors.grey[500],
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     );
   }
 
@@ -349,141 +436,105 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Actions rapides',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-
-          // Ligne 1 : Audiences, Étapes judiciaires
           Row(
             children: [
-              Expanded(
-                child: _buildActionButton(
-                  'Audiences',
-                  Icons.gavel,
-                  Colors.deepPurple,
-                  () => Navigator.pushNamed(context, '/audiences'),
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.amber.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
+                child: Icon(Icons.flash_on, color: Colors.amber[700]),
               ),
-
-              Expanded(
-                child: _buildActionButton(
-                  'Étapes judiciaires',
-                  Icons.timeline,
-                  Colors.indigo,
-                  () => Navigator.pushNamed(context, '/etapes'),
-                ),
-              ),
-            ],
-          ),
-
-          Row(
-            children: [
-              Expanded(
-                child: _buildActionButton(
-                  'Documents',
-                  Icons.description,
-                  Colors.teal,
-                  () => Navigator.pushNamed(context, '/documents'),
-                ),
-              ),
-
-              Expanded(
-                child: _buildActionButton(
-                  '...',
-                  Icons.calendar_today,
-                  Colors.orange,
-                  () => Navigator.pushNamed(context, ''),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 12),
-          Row(
-            children: [
               SizedBox(width: 12),
-              if (!isProfileLoading && clientProfile != null && clientProfile!['contrat'] != null)
-                Expanded(
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.pushNamed(context, '/contrats');
-                    },
-                    child: Card(
-                      elevation: 2,
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.description, color: Colors.brown, size: 32),
-                            SizedBox(height: 8),
-                            Text('Contrat', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
+              Text(
+                AppLocalizations.of(context)!.quickActions,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
                 ),
+              ),
             ],
           ),
           SizedBox(height: 12),
-          // Affichage de la carte contrat juste ici, uniquement pour les sociétés
-          // if (!isProfileLoading && clientProfile != null && clientProfile!['type_client'] == 'societe')
-          //   Card(
-          //     margin: EdgeInsets.only(top: 8, bottom: 8),
-          //     child: ListTile(
-          //       leading: Icon(Icons.description, color: Colors.brown),
-          //       title: Text(
-          //         clientProfile!['contrat'] != null
-          //           ? 'Contrat: \\${clientProfile!['contrat']['idcontrat'] ?? ''}'
-          //           : 'Aucun contrat disponible'
-          //       ),
-          //       subtitle: Text(
-          //         clientProfile!['contrat'] != null
-          //           ? 'Montant: \\${clientProfile!['contrat']['montant'] ?? ''}'
-          //           : ''
-          //       ),
-          //       trailing: clientProfile!['contrat'] != null
-          //         ? IconButton(
-          //             icon: Icon(Icons.download),
-          //             onPressed: () {
-          //               // TODO: ouvrir ou télécharger le contrat
-          //               ScaffoldMessenger.of(context).showSnackBar(
-          //                 SnackBar(content: Text('Téléchargement du contrat...')),
-          //               );
-          //             },
-          //           )
-          //         : null,
-          //     ),
-          //   ),
-          // Ligne Contrats supprimée pour les clients
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              _buildActionButton(
+                AppLocalizations.of(context)!.quickAudiences,
+                Icons.gavel,
+                Colors.deepPurple,
+                () => Navigator.pushNamed(context, '/audiences'),
+              ),
+              _buildActionButton(
+                AppLocalizations.of(context)!.quickJudicialSteps,
+                Icons.timeline,
+                Colors.indigo,
+                () => Navigator.pushNamed(context, '/etapes'),
+              ),
+              _buildActionButton(
+                AppLocalizations.of(context)!.documents,
+                Icons.description,
+                Colors.teal,
+                () => Navigator.pushNamed(context, '/documents'),
+              ),
+              if (!isProfileLoading && clientProfile != null && clientProfile!['contrat'] != null)
+                _buildActionButton(
+                  AppLocalizations.of(context)!.contract,
+                  Icons.description_outlined,
+                  Colors.brown,
+                  () => Navigator.pushNamed(context, '/contrats'),
+                ),
+            ],
+          ),
         ],
       ),
     );
   }
+
 // ------------- wigdet des actions-------------
 
   Widget _buildActionButton(String title, IconData icon, Color color, VoidCallback onTap) {
-    return InkWell(
-      onTap: onTap,
-      child: Card(
-        elevation: 2,
-        child: Padding(
+    return SizedBox(
+      width: (MediaQuery.of(context).size.width - 16 * 2 - 12) / 2,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            gradient: LinearGradient(
+              colors: [color.withOpacity(0.10), color.withOpacity(0.04)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            border: Border.all(color: color.withOpacity(0.18)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
           padding: EdgeInsets.all(16),
           child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, color: color, size: 32),
-              SizedBox(height: 8),
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(color: color.withOpacity(0.15), shape: BoxShape.circle),
+                child: Icon(icon, color: color),
+              ),
+              SizedBox(height: 10),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Colors.grey[800]),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -501,16 +552,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.event, color: Colors.orange[700]),
+              ),
+              SizedBox(width: 12),
               Text(
-                'Prochains événements',
+                AppLocalizations.of(context)!.upcomingEvents,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
                 ),
               ),
-
             ],
           ),
           SizedBox(height: 16),
@@ -519,7 +577,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Padding(
                 padding: EdgeInsets.all(20),
                 child: Text(
-                  'Aucun événement à venir',
+                  AppLocalizations.of(context)!.noEvents,
                   style: TextStyle(color: Colors.grey[600]),
                 ),
               ),
@@ -532,27 +590,98 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 // ------------- cartes des evenements ------------
   Widget _buildEventCard(Map<String, dynamic> event) {
-    return Card(
-      margin: EdgeInsets.only(bottom: 8),
-              child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Colors.blue[100],
-          child: Icon(
-            event['type'] == 'audience' ? Icons.gavel : Icons.event,
-            color: Colors.blue[700],
+    final String type = event['type'] ?? 'audience';
+    final String lieu = event['lieu'] ?? '';
+    final String statut = event['statut'] ?? 'PLANIFIE';
+    
+    return Container(
+      margin: EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: _getEventColor(type).withOpacity(0.18)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: Offset(0, 4),
+          )
+        ],
+      ),
+      child: ListTile(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: _getEventColor(type).withOpacity(0.15),
+            shape: BoxShape.circle,
           ),
+          child: Icon(_getEventIcon(type), color: _getEventColor(type)),
         ),
-        title: Text(event['titre']),
-        subtitle: Text(
-          '${event['date'].day}/${event['date'].month}/${event['date'].year} à ${event['heure']}',
+        title: Text(
+          event['titre'],
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontWeight: FontWeight.w700),
         ),
-        trailing: Chip(
-          label: Text(event['duree']),
-          backgroundColor: Colors.blue[50],
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(height: 2),
+            Text('${event['date'].day}/${event['date'].month}/${event['date'].year} • ${event['heure']}'),
+            if (lieu.isNotEmpty)
+              Padding(
+                padding: EdgeInsets.only(top: 2),
+                child: Text('📍 $lieu', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+              ),
+          ],
+        ),
+        trailing: Container(
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: _getStatutColor(statut).withOpacity(0.12),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            statut,
+            style: TextStyle(color: _getStatutColor(statut), fontSize: 10, fontWeight: FontWeight.w700),
+          ),
         ),
         onTap: () => _showEventDetails(event),
       ),
     );
+  }
+
+  IconData _getEventIcon(String type) {
+    switch (type) {
+      case 'audience': return Icons.gavel;
+      case 'consultation': return Icons.people;
+      case 'reunion': return Icons.meeting_room;
+      case 'signature': return Icons.edit;
+      default: return Icons.event;
+    }
+  }
+
+  Color _getEventColor(String type) {
+    switch (type) {
+      case 'audience': return Colors.deepPurple;
+      case 'consultation': return Colors.blue;
+      case 'reunion': return Colors.orange;
+      case 'signature': return Colors.green;
+      default: return Colors.grey;
+    }
+  }
+
+  Color _getStatutColor(String statut) {
+    switch (statut) {
+      case 'CONFIRME': return Colors.green;
+      case 'PLANIFIE': return Colors.blue;
+      case 'ANNULE': return Colors.red;
+      case 'TERMINE': return Colors.grey;
+      case 'REPORTE': return Colors.orange;
+      default: return Colors.grey;
+    }
   }
 
 
@@ -564,10 +693,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.deepOrange.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.notifications_active_outlined, color: Colors.deepOrange),
+              ),
+              SizedBox(width: 12),
               Text(
-                'Notifications récentes',
+                AppLocalizations.of(context)!.recentNotifications,
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -581,7 +718,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Padding(
                 padding: EdgeInsets.all(20),
                 child: Text(
-                  'Aucune notification',
+                  AppLocalizations.of(context)!.noNotifications,
                   style: TextStyle(color: Colors.grey[600]),
                 ),
               ),
@@ -595,26 +732,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
 // ------------------- carte de notifs-----------
 
   Widget _buildNotificationCard(Map<String, dynamic> notification) {
-    return Card(
-      margin: EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: notification['lu'] ? Colors.grey[300] : Colors.blue[100],
-          child: Icon(
-            _getNotificationIcon(notification['type']),
-            color: notification['lu'] ? Colors.grey[600] : Colors.blue[700],
+    final bool isRead = notification['lu'] == true;
+    return Container(
+      margin: EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: (isRead ? Colors.grey[300]! : Colors.blue[200]!).withOpacity(0.6)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: Offset(0, 4),
           ),
+        ],
+      ),
+      child: ListTile(
+        contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        leading: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            CircleAvatar(
+              backgroundColor: isRead ? Colors.grey[300] : Colors.blue[100],
+              child: Icon(
+                _getNotificationIcon(notification['type']),
+                color: isRead ? Colors.grey[600] : Colors.blue[700],
+              ),
+            ),
+            if (!isRead)
+              Positioned(
+                right: -2,
+                top: -2,
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                ),
+              )
+          ],
         ),
         title: Text(
           notification['titre'],
-          style: TextStyle(
-            fontWeight: notification['lu'] ? FontWeight.normal : FontWeight.bold,
-          ),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontWeight: isRead ? FontWeight.w600 : FontWeight.w800),
         ),
-        subtitle: Text(notification['message']),
+        subtitle: Text(
+          notification['message'],
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
         trailing: Text(
           _formatDate(notification['date']),
-          style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+          style: TextStyle(fontSize: 11, color: Colors.grey[600], fontWeight: FontWeight.w600),
         ),
         onTap: () => _showNotificationDetails(notification),
       ),
@@ -629,12 +799,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Documents récents',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            children: [
+              Container(
+                padding: EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.indigo.withOpacity(0.12),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(Icons.description_outlined, color: Colors.indigo),
+              ),
+              SizedBox(width: 12),
+              Text(
+                AppLocalizations.of(context).recentDocuments,
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
           ),
           SizedBox(height: 16),
           if (recentDocuments.isEmpty)
@@ -642,7 +825,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               child: Padding(
                 padding: EdgeInsets.all(20),
                 child: Text(
-                  'Aucun document récent',
+                  AppLocalizations.of(context)!.noRecentDocs,
                   style: TextStyle(color: Colors.grey[600]),
                 ),
               ),
@@ -651,12 +834,29 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ...recentDocuments.take(5).map((doc) {
               final String nom = (doc['nom_fichier'] ?? doc['name'] ?? 'Document').toString();
               final String dateStr = (doc['date_original'] ?? doc['date'] ?? doc['created_at'] ?? doc['date_creation'] ?? '').toString();
-              return Card(
+              return Container(
+                margin: EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: Colors.indigo.withOpacity(0.15)),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.04),
+                      blurRadius: 8,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
                 child: ListTile(
-                  leading: Icon(Icons.description, color: Colors.blue),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.indigo.withOpacity(0.15),
+                    child: Icon(Icons.description_rounded, color: Colors.indigo),
+                  ),
                   title: Text(nom, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(dateStr.isNotEmpty ? dateStr : '—'),
-                  trailing: Icon(Icons.open_in_new),
+                  trailing: Icon(Icons.open_in_new_rounded, color: Colors.indigo),
                   onTap: () => Navigator.pushNamed(context, '/documents'),
                 ),
               );
@@ -686,11 +886,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final difference = now.difference(date);
 
     if (difference.inDays > 0) {
-      return 'Il y a ${difference.inDays} jour(s)';
+      return AppLocalizations.of(context)!.agoDays(difference.inDays);
     } else if (difference.inHours > 0) {
-      return 'Il y a ${difference.inHours} heure(s)';
+      return AppLocalizations.of(context)!.agoHours(difference.inHours);
     } else {
-      return 'À l\'instant';
+      return AppLocalizations.of(context)!.justNow;
     }
   }
 
@@ -708,10 +908,46 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   String _formatProchaineAudience() {
     if (prochaineAudience == null) return 'Aucun';
-    final String date = (prochaineAudience!['date'] ?? '').toString();
+    
+    final String type = prochaineAudience!['type_rendez_vous_display'] ?? 'Audience';
+    final String date = prochaineAudience!['date'] ?? '';
     final String? heure = prochaineAudience!['heure']?.toString();
+
+    // Lieu: champ direct sinon fallback sur idtribunal {nom/adresse}
+    String lieu = (prochaineAudience!['lieu'] ?? '').toString().trim();
+    if (lieu.isEmpty) {
+      final tribunal = prochaineAudience!['idtribunal'];
+      final String tName = (tribunal is Map && tribunal['nomtribunal'] != null) ? tribunal['nomtribunal'].toString() : '';
+      final String tAddr = (tribunal is Map && tribunal['adressetribunal'] != null) ? tribunal['adressetribunal'].toString() : '';
+      final String composed = [tName, tAddr].where((s) => s.trim().isNotEmpty).join(' - ');
+      if (composed.isNotEmpty) lieu = composed;
+    }
+    
     if (date.isEmpty) return 'Aucun';
-    return heure != null && heure.isNotEmpty ? '$date\n$heure' : date;
+    
+    String dateFormatted = '';
+    try {
+      final dateObj = DateTime.parse(date);
+      dateFormatted = '${dateObj.day}/${dateObj.month}';
+      if (heure != null && heure.isNotEmpty) {
+        final heureParts = heure.split(':');
+        if (heureParts.length >= 2) {
+          dateFormatted += ' ${heureParts[0]}:${heureParts[1]}';
+        }
+      }
+    } catch (e) {
+      dateFormatted = date;
+    }
+    
+    String result = type;
+    if (dateFormatted.isNotEmpty) {
+      result += '\n$dateFormatted';
+    }
+    if (lieu.isNotEmpty) {
+      result += '\n📍 $lieu';
+    }
+    
+    return result;
   }
 
   // Méthodes pour les actions
@@ -719,7 +955,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Notifications'),
+        title: Text(AppLocalizations.of(context)!.notifications),
         content: Container(
           width: double.maxFinite,
           child: ListView.builder(
@@ -739,24 +975,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Fermer'),
+            child: Text(AppLocalizations.of(context)!.close),
           ),
         ],
       ),
     );
   }
 
-  void _showCalendar() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Calendrier à implémenter')),
-    );
-  }
 
-  void _showMessages() {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Messages à implémenter')),
-    );
-  }
+
 
   void _showEventDetails(Map<String, dynamic> event) {
     showDialog(
@@ -776,7 +1003,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Fermer'),
+            child: Text(AppLocalizations.of(context)!.close),
           ),
         ],
       ),
@@ -792,12 +1019,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: Text('Fermer'),
+            child: Text(AppLocalizations.of(context)!.close),
           ),
         ],
       ),
     );
   }
+
+//telechargement
 
   void _downloadDocument(String type) {
     ScaffoldMessenger.of(context).showSnackBar(
@@ -812,35 +1041,48 @@ class _DashboardScreenState extends State<DashboardScreen> {
         : '';
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
-      child: Card(
-        color: Colors.white,
-        elevation: 2,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      padding: EdgeInsets.fromLTRB(16, 12, 16, 8),
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF1E40AF), Color(0xFF3B82F6)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(18),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0xFF1E40AF).withOpacity(0.25),
+              blurRadius: 20,
+              offset: Offset(0, 10),
+            ),
+          ],
+        ),
         child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 16),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Tableau de bord',
+                      AppLocalizations.of(context)!.dashboard,
                       style: TextStyle(
                         fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF374151),
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
                       ),
                     ),
                     SizedBox(height: 4),
                     Text(
-                      'Bonjour${nomClient.isNotEmpty ? ', ' : ''}$nomClient',
+                      '${AppLocalizations.of(context)!.hello}${nomClient.isNotEmpty ? ', ' : ''}$nomClient',
                       style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF111827),
+                        color: Colors.white.withOpacity(0.95),
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -850,7 +1092,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 children: [
                   _roundHeaderButton(
                     icon: Icons.notifications_on_outlined,
-                    onTap: () { Navigator.pushNamed(context, '/notifications'); },
+                    onTap: () { Navigator.pushNamed(context, '/notifications').then((_) => _refreshUnreadNotifications()); },
+                    badgeCount: unreadNotifCount,
                   ),
                   SizedBox(width: 8),
                   _roundHeaderButton(
@@ -866,7 +1109,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  Widget _roundHeaderButton({required IconData icon, required VoidCallback onTap}) {
+  Widget _roundHeaderButton({required IconData icon, required VoidCallback onTap, int? badgeCount}) {
     return Container(
       width: 44,
       height: 44,
@@ -887,12 +1130,34 @@ class _DashboardScreenState extends State<DashboardScreen> {
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onTap,
-          child: Center(
-            child: Icon(
-              icon,
-              color: Colors.blue, // bleu vif comme ton screenshot
-              size: 20, // bien centré
-            ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Center(
+                child: Icon(
+                  icon,
+                  color: Colors.blue,
+                  size: 24,
+                ),
+              ),
+              if ((badgeCount ?? 0) > 0)
+                Positioned(
+                  right: -2,
+                  top: -2,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: Colors.redAccent,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: Colors.white, width: 1),
+                    ),
+                    child: Text(
+                      (badgeCount! > 99 ? '99+' : badgeCount.toString()),
+                      style: TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

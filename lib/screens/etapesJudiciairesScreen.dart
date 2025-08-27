@@ -29,7 +29,7 @@ class _EtapesJudiciairesScreenState extends State<EtapesJudiciairesScreen> {
       // Charger les affaires
       final fetchedAffaires = await api.fetchAffaires();
       
-      // Charger les étapes (toutes ou filtrées par affaire)
+      // Charger les étapes
       List<dynamic> fetchedEtapes;
       if (_affaireId != null) {
         fetchedEtapes = await api.fetchEtapesPourAffaire(_affaireId!);
@@ -49,7 +49,7 @@ class _EtapesJudiciairesScreenState extends State<EtapesJudiciairesScreen> {
           print('    ---');
         }
       } else {
-        // Si pas d'affaire spécifique, charger toutes les étapes
+        // Si pas d'affaire spécifique charger toutes les étapes
         fetchedEtapes = await api.fetchEtapesJudiciaires();
       }
       
@@ -92,15 +92,36 @@ class _EtapesJudiciairesScreenState extends State<EtapesJudiciairesScreen> {
           fontSize: 20
         ),
         iconTheme: IconThemeData(
-          color: Color(0xFFF59E0B), // couleur de la flèche
+          color: Color(0xFFF59E0B),
         ),
         backgroundColor: Colors.blue[50],
         elevation: 0,
       ),
       body: isLoading
-          ? Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: Color(0xFFF59E0B)))
           : affaires.isEmpty
-              ? Center(child: Text('Aucune affaire trouvée.'))
+              ? Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.withOpacity(0.15)),
+                      boxShadow: [
+                        BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 4)),
+                      ],
+                    ),
+                    padding: EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.folder_open, size: 56, color: Colors.grey[500]),
+                        SizedBox(height: 12),
+                        Text('Aucune affaire trouvée', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.grey[800])),
+                      ],
+                    ),
+                  ),
+                )
               : RefreshIndicator(
                   onRefresh: loadData,
                   child: ListView.builder(
@@ -125,13 +146,13 @@ class _EtapesJudiciairesScreenState extends State<EtapesJudiciairesScreen> {
     final String statutCourant = affaire['statut_courant'] ?? 'Statut non défini';
     final String dateOuverture = affaire['dateouverture'] ?? '';
     
-    // Construire le titre principal
+    //  le titre principal
     String titrePrincipal = numeroDossier;
     if (codeDossier.isNotEmpty && anneeDossier.isNotEmpty) {
       titrePrincipal = '$numeroDossier/$codeDossier/$anneeDossier';
     }
     
-    // Construire le sous-titre informatif
+    //  le sous-titre informatif
     String sousTitre = '⚖️ $typeAffaire';
     if (clientNom != 'Client non défini') {
       sousTitre += ' • $clientNom';
@@ -151,12 +172,18 @@ class _EtapesJudiciairesScreenState extends State<EtapesJudiciairesScreen> {
       return false;
     }).toList();
 
-    return Card(
+    return Container(
       margin: EdgeInsets.only(bottom: 12),
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.indigo.withOpacity(0.15)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 10, offset: Offset(0, 4)),
+        ],
+      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
           child: ExpansionTile(
@@ -244,55 +271,70 @@ class _EtapesJudiciairesScreenState extends State<EtapesJudiciairesScreen> {
     }
 
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Card(
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-        child: Padding(
-          padding: const EdgeInsets.all(12.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Expanded(
-                    child: Text(
-                      libelle,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.blue[700],
-                      ),
+      margin: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: statusColor.withOpacity(0.2)),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8, offset: Offset(0, 3)),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(12.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    libelle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.indigo[800],
                     ),
                   ),
-                  Container(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: statusColor.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Text(
-                      statut,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: statusColor,
-                      ),
+                ),
+                Container(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: statusColor.withOpacity(0.12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    statut,
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: statusColor,
                     ),
                   ),
-                ],
-              ),
-              SizedBox(height: 4),
-              Text('Début: $dateDebut', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-              Text('Fin: $dateFin', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
-              if (observations.isNotEmpty && observations != 'Aucune observation.') ...[
-                SizedBox(height: 4),
-                Text('Observations:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey[700])),
-                Text(observations, style: TextStyle(fontSize: 12, color: Colors.grey[500])),
+                ),
               ],
+            ),
+            SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(Icons.play_arrow, size: 14, color: Colors.grey[600]),
+                SizedBox(width: 4),
+                Text('Début: $dateDebut', style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+                SizedBox(width: 12),
+                Icon(Icons.stop, size: 14, color: Colors.grey[600]),
+                SizedBox(width: 4),
+                Text('Fin: $dateFin', style: TextStyle(fontSize: 12, color: Colors.grey[700])),
+              ],
+            ),
+            if (observations.isNotEmpty && observations != 'Aucune observation.') ...[
+              SizedBox(height: 6),
+              Text('Observations', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey[800])),
+              Text(observations, style: TextStyle(fontSize: 12, color: Colors.grey[600])),
             ],
-          ),
+          ],
         ),
       ),
     );

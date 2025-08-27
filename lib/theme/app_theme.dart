@@ -2,18 +2,18 @@ import 'package:flutter/material.dart';
 
 class AppTheme {
   // Couleurs principales du cabinet d'avocat
-  static const Color primaryBlue = Color(0xFF1e3a8a);      // Bleu juridique foncé
-  static const Color secondaryBlue = Color(0xFF3b82f6);    // Bleu juridique moyen
-  static const Color lightBlue = Color(0xFF60a5fa);        // Bleu juridique clair
-  static const Color accentGold = Color(0xFFf59e0b);       // Or accent
-  static const Color darkGold = Color(0xFFd97706);         // Or foncé
-  static const Color white = Color(0xFFFFFFFF);            // Blanc pur
-  static const Color lightGray = Color(0xFFf8fafc);        // Gris très clair
-  static const Color mediumGray = Color(0xFF6b7280);       // Gris moyen
-  static const Color darkGray = Color(0xFF374151);         // Gris foncé
-  static const Color errorRed = Color(0xFFef4444);         // Rouge d'erreur
-  static const Color successGreen = Color(0xFF10b981);     // Vert de succès
-  static const Color warningOrange = Color(0xFFf97316);    // Orange d'avertissement
+  static const Color primaryBlue = Color(0xFF1e3a8a);
+  static const Color secondaryBlue = Color(0xFF3b82f6);
+  static const Color lightBlue = Color(0xFF60a5fa);
+  static const Color accentGold = Color(0xFFf59e0b);
+  static const Color darkGold = Color(0xFFd97706);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color lightGray = Color(0xFFf8fafc);
+  static const Color mediumGray = Color(0xFF6b7280);
+  static const Color darkGray = Color(0xFF374151);
+  static const Color errorRed = Color(0xFFef4444);
+  static const Color successGreen = Color(0xFF10b981);
+  static const Color warningOrange = Color(0xFFf97316);
 
   // Dégradés
   static const LinearGradient primaryGradient = LinearGradient(
