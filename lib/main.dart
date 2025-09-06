@@ -257,7 +257,6 @@ class MyApp extends StatelessWidget {
             '/factures': (context) => FacturesScreen(), // Gestion des factures
             '/etapes': (context) => EtapesJudiciairesScreen(), // Étapes des procédures
             '/audiences': (context) => AudiencesScreen(), // Calendrier des audiences
-            '/tribunaux': (context) => TribunauxScreen(), // Liste des tribunaux
             '/contrats': (context) => ContratsScreen(), // Gestion des contrats
             '/profile': (context) => ProfileScreen(),   // Profil utilisateur
             '/calendrier': (context) => CalendrierScreen(), // Calendrier général

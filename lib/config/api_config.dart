@@ -1,6 +1,7 @@
 class ApiConfig {
   // Configuration de base
-  static const String baseUrl = 'http://192.168.1.38:8000';
+  // ip
+  static const String baseUrl = 'http://192.168.11.218:8000';
   
   // Endpoints d'authentification
   static const String loginEndpoint = '$baseUrl/api/token/';

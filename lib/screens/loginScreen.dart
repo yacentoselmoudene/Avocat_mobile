@@ -24,7 +24,7 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      final url = Uri.parse('http://192.168.11.241:8000/api/token/');
+      final url = Uri.parse('http://192.168.11.218:8000/api/token/');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
